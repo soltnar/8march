@@ -52,9 +52,22 @@
     "Потому что ты есть в моей жизни"
   ];
 
-  var showReasonBtn = document.getElementById("showReason");
-  var reasonBox = document.getElementById("reasonBox");
-  var reasonCount = document.getElementById("reasonCount");
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function pluralizeRu(value, one, few, many) {
+    var abs = Math.abs(value) % 100;
+    var last = abs % 10;
+    if (abs > 10 && abs < 20) return many;
+    if (last > 1 && last < 5) return few;
+    if (last === 1) return one;
+    return many;
+  }
+
+  var showReasonBtn = byId("showReason");
+  var reasonBox = byId("reasonBox");
+  var reasonCount = byId("reasonCount");
   var reasonIndex = 0;
 
   if (showReasonBtn && reasonBox && reasonCount) {
@@ -69,33 +82,26 @@
         reasonBox.style.opacity = "1";
         reasonBox.style.transform = "translateY(0)";
         reasonIndex = (reasonIndex + 1) % reasons.length;
-      }, 140);
+      }, 130);
     });
   }
 
   var startDate = new Date(2005, 10, 21, 0, 0, 0);
-  var yearsEl = document.getElementById("years");
-  var daysEl = document.getElementById("days");
-  var hoursEl = document.getElementById("hours");
-  var minutesEl = document.getElementById("minutes");
-  var secondsEl = document.getElementById("seconds");
-  var yearsLabelEl = document.getElementById("yearsLabel");
-  var daysLabelEl = document.getElementById("daysLabel");
-  var hoursLabelEl = document.getElementById("hoursLabel");
-  var minutesLabelEl = document.getElementById("minutesLabel");
-  var secondsLabelEl = document.getElementById("secondsLabel");
+  var yearsEl = byId("years");
+  var daysEl = byId("days");
+  var hoursEl = byId("hours");
+  var minutesEl = byId("minutes");
+  var secondsEl = byId("seconds");
 
-  function pluralizeRu(value, one, few, many) {
-    var abs = Math.abs(value) % 100;
-    var last = abs % 10;
-    if (abs > 10 && abs < 20) return many;
-    if (last > 1 && last < 5) return few;
-    if (last === 1) return one;
-    return many;
-  }
+  var yearsLabelEl = byId("yearsLabel");
+  var daysLabelEl = byId("daysLabel");
+  var hoursLabelEl = byId("hoursLabel");
+  var minutesLabelEl = byId("minutesLabel");
+  var secondsLabelEl = byId("secondsLabel");
 
   function updateCounter() {
     var now = new Date();
+
     var years = now.getFullYear() - startDate.getFullYear();
     var anniversary = new Date(startDate);
     anniversary.setFullYear(startDate.getFullYear() + years);
@@ -130,8 +136,7 @@
     setInterval(updateCounter, 1000);
   }
 
-  var heartsLayer = document.getElementById("hearts");
-
+  var heartsLayer = byId("hearts");
   function createHeart() {
     if (!heartsLayer) return;
     var heart = document.createElement("span");
@@ -146,6 +151,146 @@
       if (heart && heart.parentNode) heart.parentNode.removeChild(heart);
     }, 11500);
   }
-
   setInterval(createHeart, 420);
+
+  var musicToggle = byId("musicToggle");
+  var bgMusic = byId("bgMusic");
+  var musicOn = false;
+
+  function setMusicButtonText() {
+    if (!musicToggle) return;
+    musicToggle.textContent = musicOn ? "Выключить музыку" : "Включить музыку";
+  }
+
+  if (musicToggle && bgMusic) {
+    musicToggle.addEventListener("click", function () {
+      if (!musicOn) {
+        var playPromise = bgMusic.play();
+        if (playPromise && playPromise.catch) {
+          playPromise
+            .then(function () {
+              musicOn = true;
+              setMusicButtonText();
+            })
+            .catch(function () {
+              alert("Не найден файл sunrise-cafe.mp3. Добавьте его в корень проекта рядом с index.html.");
+            });
+          return;
+        }
+
+        musicOn = true;
+        setMusicButtonText();
+        return;
+      }
+
+      bgMusic.pause();
+      musicOn = false;
+      setMusicButtonText();
+    });
+
+    bgMusic.addEventListener("ended", function () {
+      musicOn = false;
+      setMusicButtonText();
+    });
+
+    bgMusic.addEventListener("error", function () {
+      musicOn = false;
+      setMusicButtonText();
+    });
+  }
+
+  var carouselFiles = [
+    "./photo/DSC00133.JPG",
+    "./photo/DSC00467.JPG",
+    "./photo/DSC00622.JPG",
+    "./photo/IMG_1250.JPG",
+    "./photo/IMG_2023.JPG",
+    "./photo/IMG_2046.JPG",
+    "./photo/IMG_5509.JPG",
+    "./photo/IMG_0558.heic",
+    "./photo/IMG_6749.HEIC",
+    "./photo/IMG_6835.HEIC",
+    "./photo/IMG_8976.HEIC"
+  ];
+
+  var carouselImage = byId("carouselImage");
+  var prevPhotoBtn = byId("prevPhoto");
+  var nextPhotoBtn = byId("nextPhoto");
+  var dotsWrap = byId("carouselDots");
+  var caption = byId("carouselCaption");
+  var carouselRoot = byId("photoCarousel");
+  var activePhotoIndex = 0;
+  var autoplayTimer = null;
+  var autoplayDelayMs = 4500;
+  var swipeStartX = 0;
+  var swipeEndX = 0;
+
+  function updateCarousel(index) {
+    if (!carouselImage || !dotsWrap) return;
+    activePhotoIndex = (index + carouselFiles.length) % carouselFiles.length;
+    carouselImage.src = carouselFiles[activePhotoIndex];
+    carouselImage.alt = "Наше фото " + (activePhotoIndex + 1);
+    if (caption) {
+      caption.textContent = "Фото " + (activePhotoIndex + 1) + " из " + carouselFiles.length;
+    }
+
+    var dots = dotsWrap.querySelectorAll(".carousel-dot");
+    for (var i = 0; i < dots.length; i++) {
+      dots[i].classList.toggle("active", i === activePhotoIndex);
+    }
+  }
+
+  function restartAutoplay() {
+    if (autoplayTimer) clearInterval(autoplayTimer);
+    autoplayTimer = setInterval(function () {
+      updateCarousel(activePhotoIndex + 1);
+    }, autoplayDelayMs);
+  }
+
+  if (carouselImage && prevPhotoBtn && nextPhotoBtn && dotsWrap && carouselRoot && carouselFiles.length > 0) {
+    carouselFiles.forEach(function (_, idx) {
+      var dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "carousel-dot" + (idx === 0 ? " active" : "");
+      dot.setAttribute("aria-label", "Открыть фото " + (idx + 1));
+      dot.addEventListener("click", function () {
+        updateCarousel(idx);
+        restartAutoplay();
+      });
+      dotsWrap.appendChild(dot);
+    });
+
+    updateCarousel(0);
+
+    prevPhotoBtn.addEventListener("click", function () {
+      updateCarousel(activePhotoIndex - 1);
+      restartAutoplay();
+    });
+
+    nextPhotoBtn.addEventListener("click", function () {
+      updateCarousel(activePhotoIndex + 1);
+      restartAutoplay();
+    });
+
+    carouselImage.addEventListener("error", function () {
+      updateCarousel(activePhotoIndex + 1);
+    });
+
+    carouselRoot.addEventListener("touchstart", function (event) {
+      swipeStartX = event.changedTouches[0].screenX;
+    });
+
+    carouselRoot.addEventListener("touchend", function (event) {
+      swipeEndX = event.changedTouches[0].screenX;
+      if (Math.abs(swipeEndX - swipeStartX) < 40) return;
+      if (swipeEndX < swipeStartX) {
+        updateCarousel(activePhotoIndex + 1);
+      } else {
+        updateCarousel(activePhotoIndex - 1);
+      }
+      restartAutoplay();
+    });
+
+    restartAutoplay();
+  }
 })();
